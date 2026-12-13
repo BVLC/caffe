@@ -24,21 +24,20 @@ namespace caffe {
  *
  * @param bottom input Blob vector (length 2)
  *   -# @f$ (N \times C \times H \times W) @f$
- *      the predictions @f$ x @f$, a Blob with values in
- *      @f$ [-\infty, +\infty] @f$ indicating the predicted score for each of
- *      the @f$ K = CHW @f$ classes. This layer maps these scores to a
- *      probability distribution over classes using the softmax function
- *      @f$ \hat{p}_{nk} = \exp(x_{nk}) /
- *      \left[\sum_{k'} \exp(x_{nk'})\right] @f$ (see SoftmaxLayer).
- *   -# @f$ (N \times 1 \times 1 \times 1) @f$
- *      the labels @f$ l @f$, an integer-valued Blob with values
- *      @f$ l_n \in [0, 1, 2, ..., K - 1] @f$
- *      indicating the correct class label among the @f$ K @f$ classes
- * @param top output Blob vector (length 1)
+ *      With the default softmax axis (1), each spatial location has
+ *      @f$ C @f$ class scores. Softmax normalizes across channels
+ *      independently at each location.
+ *   -# @f$ (N \times 1 \times H \times W) @f$
+ *      One integer class label per spatial location. Each label must
+ *      be in @f$ [0, C-1] @f$ unless it equals the configured ignore_label.
+ *      For a different softmax axis, the class count is the size of
+ *      that axis and the label count is the product of all other dimensions.
+ * @param top output Blob vector (length 1 or 2)
  *   -# @f$ (1 \times 1 \times 1 \times 1) @f$
- *      the computed cross-entropy classification loss: @f$ E =
- *        \frac{-1}{N} \sum\limits_{n=1}^N \log(\hat{p}_{n,l_n})
- *      @f$, for softmax output class probabilites @f$ \hat{p} @f$
+ *      The cross-entropy loss. With default normalization and no ignored
+ *      labels, this is the mean negative log probability of the correct
+ *      class over all @f$ NHW @f$ locations.
+ *   -# Optional probability distribution with the same shape as the scores.
  */
 template <typename Dtype>
 class SoftmaxWithLossLayer : public LossLayer<Dtype> {
@@ -92,7 +91,7 @@ class SoftmaxWithLossLayer : public LossLayer<Dtype> {
    *   -# @f$ (N \times C \times H \times W) @f$
    *      the predictions @f$ x @f$; Backward computes diff
    *      @f$ \frac{\partial E}{\partial x} @f$
-   *   -# @f$ (N \times 1 \times 1 \times 1) @f$
+   *   -# @f$ (N \times 1 \times H \times W) @f$ (default axis)
    *      the labels -- ignored as we can't compute their error gradients
    */
   virtual void Backward_cpu(const vector<Blob<Dtype>*>& top,
